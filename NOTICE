@@ -1,0 +1,15 @@
+EasyRemote
+Copyright 2026 EasyRemote contributors
+
+This product includes software developed as SimpleRemote
+(https://github.com/beckzhu/SimpleRemote), licensed under the
+Apache License, Version 2.0.
+
+This product includes xterm.js and @xterm/addon-fit,
+Copyright (c) 2014 The xterm.js authors and contributors,
+licensed under the MIT License. See docs/en/THIRD_PARTY_NOTICES.md.
+
+The Windows build may include WebView2Loader.dll from the Microsoft
+WebView2 SDK and the official Microsoft Edge WebView2 Bootstrapper.
+See the Microsoft WebView2 SDK and WebView2 distribution terms for
+their respective licenses.

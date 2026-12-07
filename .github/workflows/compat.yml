@@ -1,0 +1,45 @@
+name: Windows Compatibility Smoke
+
+# 手动触发，在真实的 Win10/Win11 self-hosted runner 上构建并启动一次 GUI。
+# runner 必须预装 Rust、Visual Studio Build Tools，并保持交互式登录会话。
+on:
+  workflow_dispatch:
+    inputs:
+      runner_label:
+        description: "self-hosted runner 的兼容性标签"
+        required: true
+        default: "win10-22h2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compat-${{ github.ref }}-${{ inputs.runner_label }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: GUI smoke (${{ inputs.runner_label }})
+    runs-on: [self-hosted, Windows, X64, "${{ inputs.runner_label }}"]
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build release
+        shell: cmd
+        run: build.cmd
+
+      - name: Run compatibility smoke
+        shell: pwsh
+        run: ./tools/compat-smoke.ps1 -ExePath dist/easyremote.exe -OutputDir dist/compat-smoke
+
+      - name: Upload compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-${{ inputs.runner_label }}
+          if-no-files-found: warn
+          path: |
+            dist/compat-smoke/**
+            dist/easyremote.exe

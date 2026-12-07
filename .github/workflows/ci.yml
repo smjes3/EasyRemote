@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Windows test + release build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Full test suite
+        shell: cmd
+        run: test.cmd
+
+      - name: Setup Python for SSH matrix
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: SSH compatibility matrix
+        shell: cmd
+        run: |
+          python -m venv tools\test-server\.venv
+          tools\test-server\.venv\Scripts\python.exe -m pip install --disable-pip-version-check -r tools\test-server\requirements.txt
+          tools\test-server\test.cmd
+          tools\test-server\.venv\Scripts\python.exe tools\test-server\ssh_matrix.py
+
+      - name: Release build (documented script path)
+        shell: cmd
+        run: build.cmd
+
+      - name: Check packaged runtime has no test fixtures
+        shell: pwsh
+        run: |
+          $exe = "dist/easyremote.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $exe))
+          $text = [Text.Encoding]::UTF8.GetString($bytes)
+          $bad = @('/logic.test.js', '/drag.test.js', '/package.json', '/node_modules/')
+          foreach ($needle in $bad) {
+            if ($text.Contains($needle)) { throw "release binary embeds test/dependency path: $needle" }
+          }
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: easyremote-windows-x64-${{ matrix.os }}
+          if-no-files-found: error
+          path: dist/*

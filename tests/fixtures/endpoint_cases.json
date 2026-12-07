@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "",
+    "host": "",
+    "port": 22,
+    "endpoint": ""
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "1.2.3.4",
+    "host": "1.2.3.4",
+    "port": 22,
+    "endpoint": "1.2.3.4:22"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "example.com:2222",
+    "host": "example.com",
+    "port": 2222,
+    "endpoint": "example.com:2222"
+  },
+  {
+    "kind": "telnet",
+    "default_port": 23,
+    "server": "10.0.0.1",
+    "host": "10.0.0.1",
+    "port": 23,
+    "endpoint": "10.0.0.1:23"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "[::1]:2022",
+    "host": "::1",
+    "port": 2022,
+    "endpoint": "[::1]:2022"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "[::1]",
+    "host": "::1",
+    "port": 22,
+    "endpoint": "[::1]:22"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "::1",
+    "host": "::1",
+    "port": 22,
+    "endpoint": "[::1]:22"
+  },
+  {
+    "kind": "rdp",
+    "default_port": 3389,
+    "server": "2001:db8::1",
+    "host": "2001:db8::1",
+    "port": 3389,
+    "endpoint": "[2001:db8::1]:3389"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "host:notaport",
+    "host": "host:notaport",
+    "port": 22,
+    "endpoint": "host:notaport:22"
+  },
+  {
+    "kind": "telnet",
+    "default_port": 23,
+    "server": "[2001:db8::1]:2323",
+    "host": "2001:db8::1",
+    "port": 2323,
+    "endpoint": "[2001:db8::1]:2323"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "[::1]:99999",
+    "host": "::1",
+    "port": 22,
+    "endpoint": "[::1]:22"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "[::1]junk",
+    "host": "::1",
+    "port": 22,
+    "endpoint": "[::1]:22"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "host:99999",
+    "host": "host:99999",
+    "port": 22,
+    "endpoint": "host:99999:22"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "example.com:0222",
+    "host": "example.com",
+    "port": 222,
+    "endpoint": "example.com:222"
+  },
+  {
+    "kind": "ssh",
+    "default_port": 22,
+    "server": "[::1]:0022",
+    "host": "::1",
+    "port": 22,
+    "endpoint": "[::1]:22"
+  }
+]

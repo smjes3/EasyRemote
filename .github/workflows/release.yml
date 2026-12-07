@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to attach the Windows build to (e.g. v1.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  # 手动发布也必须在输入 tag 对应的提交上构建，不能退回默认分支。
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  windows-release:
+    name: Build and publish Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Full test suite
+        shell: cmd
+        run: test.cmd
+
+      - name: Verify tag matches project version
+        shell: pwsh
+        run: |
+          $tag = $env:RELEASE_TAG
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Release tag must look like v1.2.3, got '$tag'"
+          }
+          $cargoVersion = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches.Groups[1].Value
+          $tauriVersion = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $packageVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tauriVersion -ne $cargoVersion -or $packageVersion -ne $cargoVersion) {
+            throw "Version mismatch: Cargo=$cargoVersion, Tauri=$tauriVersion, package=$packageVersion"
+          }
+          if ($tag -ne "v$cargoVersion") {
+            throw "Tag '$tag' does not match project version '$cargoVersion'"
+          }
+
+      - name: Build release (documented MSVC/GNU script path)
+        shell: cmd
+        run: build.cmd
+
+      - name: Bundle official WebView2 Bootstrapper
+        shell: pwsh
+        run: ./tools/fetch-webview2-bootstrap.ps1 -OutDir dist
+
+      - name: Reject release binary with test fixtures
+        shell: pwsh
+        run: |
+          $exe = "dist/easyremote.exe"
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          $text = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Resolve-Path $exe)))
+          foreach ($needle in @('/logic.test.js', '/drag.test.js', '/package.json', '/node_modules/')) {
+            if ($text.Contains($needle)) { throw "release binary embeds test/dependency path: $needle" }
+          }
+
+      - name: Package Windows release
+        shell: pwsh
+        run: |
+          $tag = $env:RELEASE_TAG
+          $stage = "dist/release"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force "$stage/docs" | Out-Null
+          Copy-Item dist/easyremote.exe, dist/MicrosoftEdgeWebview2Setup.exe, LICENSE, NOTICE, README.md $stage
+          Copy-Item "docs/*" -Destination "$stage/docs" -Recurse
+          $zip = "EasyRemote-$tag-windows-x64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Out-File -FilePath "$zip.sha256" -Encoding ascii
+          Get-ChildItem $stage, $zip, "$zip.sha256" | Select-Object FullName, Length
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: EasyRemote ${{ env.RELEASE_TAG }}
+          files: |
+            EasyRemote-*-windows-x64.zip
+            EasyRemote-*-windows-x64.zip.sha256
+          generate_release_notes: true
+          fail_on_unmatched_files: true

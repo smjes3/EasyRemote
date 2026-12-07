@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EasyRemote</title>
+  <link rel="stylesheet" href="vendor/xterm.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 解锁层 -->
+    <div id="login" class="overlay hidden">
+      <div class="login-card">
+        <div class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+        <h2 data-i18n="login.encrypted"></h2>
+        <p data-i18n="login.password_prompt"></p>
+        <div class="login-pw">
+          <input id="login-pw" type="password" data-i18n-placeholder="field.password" placeholder="" autofocus />
+          <button id="login-pw-eye" class="pw-eye" type="button" aria-label="">
+            <svg class="eye-open" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.5"/></svg>
+            <svg class="eye-off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><path d="M3 3l14 14"/></svg>
+          </button>
+        </div>
+        <div id="login-err" class="err"></div>
+        <button id="login-ok" class="primary" data-i18n="login.unlock"></button>
+      </div>
+    </div>
+
+    <!-- 主区：深色 rail + 工作区 -->
+    <div id="main" class="main hidden">
+      <div id="nav" class="rail"></div>
+      <div class="workspace"><div id="content" class="content"></div></div>
+    </div>
+
+    <!-- 终端 -->
+    <div id="termstatus" class="term-status hidden" data-kind="connecting"><span class="dot"></span><span id="termstatus-text"></span></div>
+    <div id="termarea" class="termarea hidden"></div>
+
+    <!-- 会话坞（底部） -->
+    <div id="tabbar" class="dock"></div>
+
+    <!-- 新建菜单（侧栏按钮/右键共用） -->
+    <div id="newmenu" class="pop hidden">
+      <button data-menu="new-rdp">RDP</button>
+      <button data-menu="new-ssh">SSH</button>
+      <button data-menu="new-telnet">Telnet</button>
+      <button data-menu="new-dir" data-i18n="action.new_folder"></button>
+    </div>
+
+    <!-- 命令面板 -->
+    <div id="cmdpalette" class="cmd-modal hidden">
+      <div class="cmd-box">
+        <input id="cmdinput" data-i18n-placeholder="placeholder.search_long" placeholder="" autocomplete="off" />
+        <div id="cmdresults" class="cmd-results"></div>
+      </div>
+    </div>
+
+    <div id="ctxmenu" class="ctxmenu hidden"></div>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- 应用内对话框：替代原生 confirm/prompt，避免标题显示 tauri.localhost -->
+    <div id="dlg" class="overlay hidden">
+      <div class="dlg-card" role="dialog" aria-modal="true">
+        <h3 id="dlg-title"></h3>
+        <p id="dlg-msg"></p>
+        <input id="dlg-input" type="text" class="hidden" />
+        <div id="dlg-pw-wrap" class="dlg-pw-field hidden">
+          <label class="dlg-label" for="dlg-pw" data-i18n="field.password"></label>
+          <div class="dlg-pw">
+            <input id="dlg-pw" type="password" autocomplete="new-password" aria-describedby="dlg-pw-msg" />
+            <button id="dlg-pw-eye1" class="pw-eye" type="button" data-eye="dlg-pw" aria-label="">
+              <svg class="eye-open" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.5"/></svg>
+              <svg class="eye-off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><path d="M3 3l14 14"/></svg>
+            </button>
+          </div>
+          <div id="dlg-pw-msg" class="dlg-field-msg" role="status" aria-live="polite"></div>
+        </div>
+        <div id="dlg-pw2-wrap" class="dlg-pw-field hidden">
+          <label class="dlg-label" for="dlg-pw2" data-i18n="dialog.confirm_password"></label>
+          <div class="dlg-pw">
+            <input id="dlg-pw2" type="password" autocomplete="new-password" aria-describedby="dlg-pw2-msg" />
+            <button id="dlg-pw-eye2" class="pw-eye" type="button" data-eye="dlg-pw2" aria-label="">
+              <svg class="eye-open" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.5"/></svg>
+              <svg class="eye-off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><path d="M3 3l14 14"/></svg>
+            </button>
+          </div>
+          <div id="dlg-pw2-msg" class="dlg-field-msg" role="status" aria-live="polite"></div>
+        </div>
+        <div class="dlg-actions">
+          <button id="dlg-cancel" class="ghost" data-i18n="common.cancel"></button>
+          <button id="dlg-ok" class="primary" data-i18n="common.ok"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="vendor/xterm.js"></script>
+  <script src="vendor/addon-fit.js"></script>
+  <script src="i18n.js"></script>
+  <script src="themes.js"></script>
+  <script src="keys.js"></script>
+  <script src="settings.js"></script>
+  <script src="width.js"></script>
+  <script src="mouse.js"></script>
+  <script src="logic.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/actions.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/drag.js"></script>
+  <script src="js/boot.js"></script>
+</body>
+</html>

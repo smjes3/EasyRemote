@@ -1,0 +1,20 @@
+{
+  "name": "easyremote-tests",
+  "version": "1.0.0",
+  "description": "EasyRemote frontend test harness and vendored terminal dependencies",
+  "private": true,
+  "scripts": {
+    "test": "node tests/frontend/logic.test.js && node tests/frontend/drag.test.js && node tests/frontend/clipboard.test.js && node tests/frontend/i18n.test.js && node tests/frontend/keys.test.js && node tests/frontend/settings.test.js && node tests/frontend/themes.test.js && node tests/frontend/width.test.js && node tests/frontend/mouse.test.js && node tests/frontend/password-toggle.test.js"
+  },
+  "keywords": [
+    "easyremote",
+    "tauri",
+    "xterm"
+  ],
+  "author": "EasyRemote contributors",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0"
+  }
+}
